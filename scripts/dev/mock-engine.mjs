@@ -374,7 +374,7 @@ function searchOpenJobs(b, u, res) {
   const q = (b.p_query ?? '').trim().slice(0, 80).toLowerCase();
   const names = (jobId) => tables.job_skills.filter((s) => s.job_id === jobId).map((s) => tables.skills.find((x) => x.id === s.skill_id)?.name ?? '');
   const top = (j) => j.pay_max_paise ?? j.pay_min_paise;
-  // Mirrors public.job_matches_search (migration 20261201100000): every word of the query must start a word in at least
+  // Mirrors public.job_matches_search (migration 20261208100000): every word of the query must start a word in at least
   // one field (title, description, company, skills, industry, role, job type, experience, city, remote / on-site).
   const words = q.split(/\s+/).filter(Boolean);
   const jobMatchesSearch = (j, co, query) => {
@@ -1430,7 +1430,7 @@ export async function handle(req, res) {
     if (type !== 'freelancer' && type !== 'company') return authErr(res, 500, 'unexpected_failure', 'Database error saving new user');
     const u = { id: randomUUID(), email, password: b.password, meta: b.data ?? {}, confirmed: !config.confirm, db: { role: type, state: 'active', cp: false, profileCount: 1 } };
     users.set(email, u);
-    if (config.confirm) { const token = randomUUID(); verifyTokens.set(token, { type: 'signup', email, redirect: b.redirect_to ?? url.searchParams.get('redirect_to') ?? BASE }); mails.push({ type: 'signup', to: email, link: `${BASE}/auth/v1/verify?token=${token}&type=signup` }); return send(res, 200, publicUser(u)); }
+    if (config.confirm) { const token = randomUUID(); verifyTokens.set(token, { type: 'signup', email, redirect: b.redirect_to ?? url.searchParams.get('redirect_to') ?? BASE }); mails.push({ type: 'signup', to: email, tokenHash: token, redirectTo: verifyTokens.get(token).redirect, link: `${BASE}/auth/v1/verify?token=${token}&type=signup&redirect_to=${encodeURIComponent(verifyTokens.get(token).redirect)}` }); return send(res, 200, publicUser(u)); }
     return send(res, 200, session(u));
   }
   if (path === '/auth/v1/token' && req.method === 'POST') {
@@ -1440,9 +1440,20 @@ export async function handle(req, res) {
     if (grant === 'pkce') { const email = codes.get(b.auth_code); if (!email) return authErr(res, 400, 'validation_failed', 'invalid code'); codes.delete(b.auth_code); return send(res, 200, session(users.get(email))); }
     return authErr(res, 400, 'validation_failed', 'unsupported grant');
   }
-  if (path === '/auth/v1/verify' && req.method === 'GET') { const v = verifyTokens.get(url.searchParams.get('token')); if (!v) return authErr(res, 400, 'otp_expired', 'expired'); users.get(v.email).confirmed = true; return redirectWithCode(res, v.redirect, v.email); }
-  if (path === '/auth/v1/recover' && req.method === 'POST') { const b = await readBody(req); const email = String(b.email ?? '').toLowerCase(); if (users.has(email)) { const token = randomUUID(); verifyTokens.set(token, { type: 'recovery', email, redirect: b.redirect_to ?? url.searchParams.get('redirect_to') ?? BASE }); mails.push({ type: 'recovery', to: email, link: `${BASE}/auth/v1/verify?token=${token}&type=recovery` }); } return send(res, 200, {}); }
-  if (path === '/auth/v1/resend' && req.method === 'POST') { const b = await readBody(req); const u = users.get(String(b.email ?? '').toLowerCase()); if (u && !u.confirmed) { const token = randomUUID(); verifyTokens.set(token, { type: 'signup', email: u.email, redirect: BASE }); mails.push({ type: 'signup', to: u.email, link: `${BASE}/auth/v1/verify?token=${token}&type=signup` }); } return send(res, 200, {}); }
+  if (path === '/auth/v1/verify' && req.method === 'GET') {
+    // Like Supabase: each link works once; an expired or used link redirects to redirect_to with the error in the hash.
+    const token = url.searchParams.get('token'); const v = verifyTokens.get(token);
+    if (!v) { res.writeHead(303, { location: `${url.searchParams.get('redirect_to') ?? BASE}#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired` }); return res.end(); }
+    verifyTokens.delete(token); users.get(v.email).confirmed = true; return redirectWithCode(res, v.redirect, v.email);
+  }
+  if (path === '/auth/v1/verify' && req.method === 'POST') {
+    // verifyOtp({ token_hash, type }): the custom "token hash" email template. Single-use; returns a session.
+    const b = await readBody(req); const token = b.token_hash ?? b.token; const v = verifyTokens.get(token);
+    if (!v || (b.type === 'recovery') !== (v.type === 'recovery')) return send(res, 403, { code: 403, error_code: 'otp_expired', msg: 'Email link is invalid or has expired' });
+    verifyTokens.delete(token); const u = users.get(v.email); u.confirmed = true; return send(res, 200, session(u));
+  }
+  if (path === '/auth/v1/recover' && req.method === 'POST') { const b = await readBody(req); const email = String(b.email ?? '').toLowerCase(); if (users.has(email)) { const token = randomUUID(); verifyTokens.set(token, { type: 'recovery', email, redirect: b.redirect_to ?? url.searchParams.get('redirect_to') ?? BASE }); mails.push({ type: 'recovery', to: email, tokenHash: token, redirectTo: verifyTokens.get(token).redirect, link: `${BASE}/auth/v1/verify?token=${token}&type=recovery&redirect_to=${encodeURIComponent(verifyTokens.get(token).redirect)}` }); } return send(res, 200, {}); }
+  if (path === '/auth/v1/resend' && req.method === 'POST') { const b = await readBody(req); const u = users.get(String(b.email ?? '').toLowerCase()); if (u && !u.confirmed) { const token = randomUUID(); verifyTokens.set(token, { type: 'signup', email: u.email, redirect: url.searchParams.get('redirect_to') ?? b.redirect_to ?? BASE }); /* like Supabase: the requested, allow-listed redirect */ mails.push({ type: 'signup', to: u.email, tokenHash: token, redirectTo: verifyTokens.get(token).redirect, link: `${BASE}/auth/v1/verify?token=${token}&type=signup&redirect_to=${encodeURIComponent(verifyTokens.get(token).redirect)}` }); } return send(res, 200, {}); }
   if (path === '/auth/v1/user') { const u = userFromBearer(req); if (!u) return authErr(res, 401, 'bad_jwt', 'invalid token'); if (req.method === 'PUT') { const b = await readBody(req); if (b.password) { if (String(b.password).length < 8) return authErr(res, 422, 'weak_password', 'weak'); if (b.password === u.password) return authErr(res, 422, 'same_password', 'same'); u.password = b.password; } } return send(res, 200, publicUser(u)); }
   if (path === '/auth/v1/logout') return send(res, 204);
 

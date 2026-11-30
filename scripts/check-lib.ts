@@ -1416,7 +1416,38 @@ t("job search: the demo/local engine matches title, skills, description, company
   const ui = readFileSync("src/features/discovery/screens/JobFeed.tsx", "utf8");
   assert.ok(/accessibilityLabel="Clear search"/.test(ui) && /accessibilityLabel="Search jobs"/.test(ui) && /onSubmitEditing=\{\(\) => commit\(text\)\}/.test(ui), "search button, clear button and Enter");
   assert.ok(/Search all jobs for/.test(ui) && /together with your other filters/.test(ui), "a search hidden by filters says so and offers to search all jobs");
-  assert.ok(/public\.job_matches_search\(j\.id, v_q\)/.test(readFileSync("supabase/migrations/20261201100000_job_search_fields.sql", "utf8")), "production search uses the same rule (migration)");
+  assert.ok(/public\.job_matches_search\(j\.id, v_q\)/.test(readFileSync("supabase/migrations/20261208100000_job_search_fields.sql", "utf8")), "production search uses the same rule (migration)");
+});
+// ---- Email confirmation (bug fix): callback route, link parsing, environment-aware redirects ----------------------------
+t("auth links: PKCE code, token hash and Supabase errors are parsed; expired/used/invalid get clear copy; emails are masked", async () => {
+  const { parseAuthLink, classifyLinkError, maskEmail, LINK_PROBLEM_TEXT } = await import("../src/features/auth/authLink.ts");
+  assert.deepEqual(parseAuthLink("https://workola.vercel.app/auth/callback?code=abc123def456"), { kind: "code", code: "abc123def456" });
+  assert.deepEqual(parseAuthLink("https://workola.vercel.app/auth/callback?token_hash=th_1&type=email"), { kind: "token_hash", tokenHash: "th_1", type: "email" });
+  assert.deepEqual(parseAuthLink("https://workola.vercel.app/auth/callback?token_hash=th_1&type=bogus"), { kind: "token_hash", tokenHash: "th_1", type: "email" }, "unknown types fall back to email");
+  assert.deepEqual(parseAuthLink("http://localhost:3000/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired"), { kind: "error", reason: "expired_or_used" }, "the reported error (in the hash) is recognised");
+  assert.deepEqual(parseAuthLink("https://workola.vercel.app/auth/callback?error=access_denied&error_description=Unauthorized"), { kind: "error", reason: "denied" });
+  assert.deepEqual(parseAuthLink("https://workola.vercel.app/auth/callback?code=<script>"), { kind: "none" }, "malformed codes are ignored");
+  assert.equal(classifyLinkError(null, null, "invalid flow state, no valid flow state found"), "invalid");
+  assert.equal(maskEmail("asha.rao@example.com"), "as•••@example.com");
+  assert.equal(maskEmail("a@x.io"), "a•••@x.io");
+  for (const v of Object.values(LINK_PROBLEM_TEXT)) assert.ok(!/token|code=|https?:/i.test(v.title + v.body), "copy never echoes link contents");
+});
+t("auth redirects: environment-aware callback URL; confirmation returns to /auth/callback, never a hard-coded host", () => {
+  const read = (f: string) => readFileSync(f, "utf8");
+  const repo = read("src/features/auth/authRepository.ts");
+  assert.ok(/window\.location\.origin/.test(repo) && /Linking\.createURL\(path\)/.test(repo), "web uses the current origin; native the app scheme");
+  assert.ok(!/localhost|vercel\.app|127\.0\.0\.1/.test(repo.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "")), "no host is hard-coded in auth code");
+  assert.equal((repo.match(/emailRedirectTo: authRedirectUrl\(AUTH_CALLBACK_PATH\)/g) ?? []).length, 2, "sign-up and resend both return to the callback route");
+  assert.ok(/verifyOtp\(\{ token_hash: link\.tokenHash, type: link\.type \}\)/.test(repo) && /exchangeCodeForSession\(link\.code\)/.test(repo), "token-hash and PKCE are both completed with the existing client");
+  assert.ok(existsSync("app/auth/callback.tsx"), "callback route exists");
+  const screen = read("src/features/auth/screens/AuthCallbackScreen.tsx");
+  assert.ok(/router\.replace\('\/auth\/callback' as never\)/.test(screen) && /history\.replaceState/.test(screen), "single-use codes and tokens are removed from the address bar and router state");
+  assert.ok(!/console\.|logSafe\([^)]*(token|code)/i.test(screen), "tokens are never logged");
+  assert.ok(/RESEND_COOLDOWN_S = 60/.test(screen) && /Resend available in/.test(screen), "resend has a visible cooldown");
+  const state = read("src/features/auth/screens/StateScreens.tsx");
+  assert.ok(/Check your inbox/.test(state) && /maskEmail\(known\)/.test(state) && /Return to log in/.test(state), "branded check-inbox screen with the masked address");
+  const mock = read("scripts/dev/mock-engine.mjs");
+  assert.ok(/verifyTokens\.delete\(token\)/.test(mock) && /error_code=otp_expired/.test(mock), "the local mock treats links as single-use and reports expired links like Supabase");
 });
 await Promise.all(queue);
 console.log(`\n${n} checks passed`);

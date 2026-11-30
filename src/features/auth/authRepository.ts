@@ -8,18 +8,25 @@ import type { AuthChangeEvent } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 
+import { classifyLinkError, type AuthLink, type LinkProblem } from './authLink';
 import { normaliseEmail, type AccountType } from './validation';
 import { AppError, logSafe, toAppError } from '@/lib/errors';
 import { getSupabase } from '@/lib/supabase/client';
 
 /**
- * Where e-mail links bring the user back to. The URL must be in the project's
- * Auth redirect allow-list (a manual Dashboard step, see the README).
+ * Where e-mail links bring the user back to. Environment-aware: on the web it is the CURRENT origin (the deployed
+ * site in production, e.g. https://workola.vercel.app; http://localhost:8081 in development), on native the app's
+ * deep-link scheme. Nothing is hard-coded. The URL must be in the project's Auth "Redirect URLs" allow-list
+ * (Dashboard step, see docs/AUTH_EMAIL_SETUP.md); if it is not, Supabase silently falls back to the "Site URL"
+ * (http://localhost:3000 by default), which is what sent production confirmation links to localhost.
  */
 export function authRedirectUrl(path: string): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined') return `${window.location.origin}/${path}`;
   return Linking.createURL(path);
 }
+
+/** The e-mail confirmation callback route (app/auth/callback.tsx). */
+export const AUTH_CALLBACK_PATH = 'auth/callback';
 
 export async function signUp(input: {
   accountType: AccountType;
@@ -33,7 +40,7 @@ export async function signUp(input: {
       password: input.password,
       options: {
         data: { account_type: input.accountType, display_name: input.displayName.trim() },
-        emailRedirectTo: authRedirectUrl('login'),
+        emailRedirectTo: authRedirectUrl(AUTH_CALLBACK_PATH),
       },
     });
     if (error) throw error;
@@ -121,7 +128,7 @@ export async function resendVerificationEmail(email: string): Promise<void> {
     const { error } = await getSupabase().auth.resend({
       type: 'signup',
       email: normaliseEmail(email),
-      options: { emailRedirectTo: authRedirectUrl('login') },
+      options: { emailRedirectTo: authRedirectUrl(AUTH_CALLBACK_PATH) },
     });
     if (error) throw error;
   } catch (e) {
@@ -145,6 +152,44 @@ export async function completeAuthLink(url: string): Promise<boolean> {
   } catch (e) {
     logSafe('auth.completeLink', e);
     return false;
+  }
+}
+
+export type ConfirmResult = { ok: true; recovery: boolean } | { ok: false; problem: LinkProblem | 'network' | 'other_device' };
+
+/**
+ * Completes an e-mail confirmation link with the SAME client the app uses:
+ *  - token hash (custom template): verifyOtp({ token_hash, type }); works on any device and is not used up by email
+ *    scanners, because only this page's JavaScript redeems it;
+ *  - PKCE code (default template): on the web supabase-js may already have exchanged it on load
+ *    (detectSessionInUrl), so the current session is checked first; otherwise exchangeCodeForSession(code).
+ * Confirming never creates an account: the user and their role already exist (the profile row was created at sign-up
+ * by the database trigger from the sign-up metadata), and the role is read back from that row afterwards.
+ */
+export async function confirmFromLink(link: AuthLink): Promise<ConfirmResult> {
+  const auth = getSupabase().auth;
+  try {
+    if (link.kind === 'token_hash') {
+      const { error } = await auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+      if (error) return { ok: false, problem: classifyLinkError(error.code ?? null, error.name ?? null, error.message ?? null) };
+      return { ok: true, recovery: link.type === 'recovery' };
+    }
+    if (link.kind === 'code') {
+      const existing = await auth.getSession();
+      if (existing.data.session) return { ok: true, recovery: false };
+      const { error } = await auth.exchangeCodeForSession(link.code);
+      if (error) {
+        // The code verifier lives in the browser that signed up. Opened elsewhere, Supabase has still confirmed the
+        // address (that happens before it redirects with a code), but this browser cannot be signed in.
+        if (/verifier|flow_state|code_verifier/i.test(`${error.name} ${error.message} ${error.code ?? ''}`)) return { ok: false, problem: 'other_device' };
+        return { ok: false, problem: classifyLinkError(error.code ?? null, error.name ?? null, error.message ?? null) };
+      }
+      return { ok: true, recovery: false };
+    }
+    return { ok: false, problem: 'invalid' };
+  } catch (e) {
+    logSafe('auth.confirmFromLink', e); // never the token: logSafe records the error kind only
+    return { ok: false, problem: toAppError(e).kind === 'network' ? 'network' : 'unknown' };
   }
 }
 

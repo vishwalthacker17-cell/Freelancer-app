@@ -1,0 +1,37 @@
+PASS Freelancer: signup shows the branded "Check your inbox" screen with the masked address  [/verify-email]
+PASS Freelancer: one confirmation email, returning to Workola's own callback (not localhost:3000)  [http://localhost:8081/auth/callback]
+PASS Freelancer: resend sends a new link and starts a visible cooldown  [2 emails]
+PASS Freelancer: logging in before confirming leads back to "Check your inbox"  [/verify-email]
+PASS Freelancer: duplicate signup does not create a second account  [shows "already exists"]
+PASS Freelancer: confirmation link returns to Workola /auth/callback, confirms and signs in  [/onboarding/details (success message seen)]
+PASS Freelancer: no code or token left in the address bar
+PASS Freelancer: email confirmed, role preserved, exactly one profile  [{"confirmed":true,"role":"freelancer","profiles":1}]
+PASS Freelancer: continues to the freelancer onboarding (role restored from the account, not the URL)  [Your details]
+PASS Freelancer: refresh after confirmation keeps the session  [/onboarding/details]
+PASS Freelancer: permissions preserved (cannot open the other role's dashboard)  [/onboarding/details]
+PASS Freelancer: reusing the same link shows "expired or was already used" with a resend form  [/auth/callback]
+PASS Freelancer: login after confirmation signs in and resumes onboarding (no "check your inbox")  [/onboarding/details]
+PASS Company: signup shows the branded "Check your inbox" screen with the masked address  [/verify-email]
+PASS Company: one confirmation email, returning to Workola's own callback (not localhost:3000)  [http://localhost:8081/auth/callback]
+PASS Company: resend sends a new link and starts a visible cooldown  [2 emails]
+PASS Company: logging in before confirming leads back to "Check your inbox"  [/verify-email]
+PASS Company: duplicate signup does not create a second account  [shows "already exists"]
+PASS Company: confirmation link returns to Workola /auth/callback, confirms and signs in  [/onboarding/details]
+PASS Company: no code or token left in the address bar
+PASS Company: email confirmed, role preserved, exactly one profile  [{"confirmed":true,"role":"company","profiles":1}]
+PASS Company: continues to the company onboarding (role restored from the account, not the URL)  [Company details]
+PASS Company: refresh after confirmation keeps the session  [/onboarding/details]
+PASS Company: permissions preserved (cannot open the other role's dashboard)  [/onboarding/details]
+PASS Company: reusing the same link shows "expired or was already used" with a resend form  [/auth/callback]
+PASS Company: login after confirmation signs in and resumes onboarding (no "check your inbox")  [/onboarding/details]
+PASS Onboarded freelancer reaches the Freelancer Dashboard  [/freelancer/home]
+PASS Onboarded company reaches the Employer Dashboard  [/company/home]
+PASS Invalid token-hash link: clear message, no blank page
+PASS The reported otp_expired redirect now shows the expired/used message with resend
+PASS Callback without a link explains itself (not an infinite loader)
+PASS Password reset link returns to Workola /update-password  [http://localhost:8081/update-password]
+PASS Opening the reset link lands on Set a new password  [/update-password?code=ec2b73ab-d17e-4124-ba6d-6b9a8b668a26]
+PASS Mobile: check-inbox screen fits (no sideways scroll)
+PASS Mobile browser (fresh browser state) confirms via the token-hash link  [/onboarding/details]
+PASS Default link opened in another browser: says the email is confirmed and asks to log in
+PASS ...and logging in then continues normally  [/onboarding/details]

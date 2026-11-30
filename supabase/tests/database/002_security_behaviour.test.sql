@@ -1445,7 +1445,7 @@ select is(tests.titles(public.search_open_jobs(p_query => 'copywriter', p_limit 
 select is(tests.titles(public.search_open_jobs(p_query => 'Figma', p_limit => 50)), array['DISC Logo designer', 'DISC Mid project', 'DISC Senior developer'], 'search by skill name');
 select is(tests.titles(public.search_open_jobs(p_query => 'Demo Company B', p_limit => 50)), array['DISC Remote copywriter'], 'search by company name');
 select is(tests.titles(public.search_open_jobs(p_query => '%_', p_limit => 50)), '{}'::text[], 'LIKE wildcards in the query are treated as plain text');
--- 14b. broadened search (migration 20261201100000): every word partly matches some field; case and spaces ignored
+-- 14b. broadened search (migration 20261208100000): every word partly matches some field; case and spaces ignored
 select is(tests.titles(public.search_open_jobs(p_query => 'DISC designer logo', p_limit => 50)), array['DISC Logo designer'], 'words in any order (not one exact phrase)');
 select is(tests.titles(public.search_open_jobs(p_query => '  disc   REMOTE  ', p_limit => 50)), array['DISC Remote copywriter'], 'remote status is searchable; case and extra spaces are ignored');
 select is(tests.titles(public.search_open_jobs(p_query => 'DISC part-time', p_limit => 50)), array['DISC Remote copywriter'], 'job type is searchable (part-time)');

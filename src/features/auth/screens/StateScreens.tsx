@@ -1,12 +1,13 @@
 import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AuthFrame } from '../AuthFrame';
 import { useAccount } from '../AccountProvider';
-import { resendVerificationEmail } from '../authRepository';
-import { normaliseEmail, validateEmail } from '../validation';
-import { Banner, Button, ErrorState, LoadingState, Screen, TextField } from '@/components';
+import { maskEmail } from '../authLink';
+import { ResendForm } from './AuthCallbackScreen';
+import { Banner, Button, ErrorState, Icon, LoadingState, Screen } from '@/components';
 import { BRAND } from '@/brand/brand';
-import { toAppError } from '@/lib/errors';
+import { colors, radius, spacing, type as t } from '@/theme/tokens';
 
 /** Shown while the stored session is restored and the account profile is loaded. */
 export function SessionLoading() {
@@ -48,65 +49,50 @@ export function AccountErrorScreen() {
   );
 }
 
-const RESEND_COOLDOWN_MS = 30_000;
-
 /**
- * "Check your email" state. Used after sign-up (signed out, e-mail in memory only)
- * and when a signed-in session has an unverified e-mail address.
+ * "Check your inbox": shown right after sign-up (signed out; the address is kept in memory only) and when a signed-in
+ * session has an unconfirmed address. Masked address, resend with a visible cooldown, and a way back to log in.
  */
 export function VerifyEmailPanel({ onBackToLogin }: { onBackToLogin?: () => void }) {
   const account = useAccount();
-  const [typedEmail, setTypedEmail] = useState('');
-  const [fieldError, setFieldError] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [lastSent, setLastSent] = useState(0);
-
   const known = account.pendingVerificationEmail;
-
-  const resend = async () => {
-    const email = known ?? normaliseEmail(typedEmail);
-    const problem = known ? null : validateEmail(typedEmail);
-    setFieldError(problem);
-    if (problem) return;
-    if (Date.now() - lastSent < RESEND_COOLDOWN_MS) {
-      setMessage({ tone: 'error', text: 'Please wait a moment before requesting another email.' });
-      return;
-    }
-    setBusy(true);
-    setMessage(null);
-    try {
-      await resendVerificationEmail(email);
-      setLastSent(Date.now());
-      setMessage({ tone: 'success', text: 'If that address is waiting for verification, a new email is on its way.' });
-    } catch (e) {
-      setMessage({ tone: 'error', text: toAppError(e).message });
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <AuthFrame title="Check your email" subtitle="Open the link we sent you to verify your address, then log in.">
-        {known ? <Banner tone="info">{`We sent a verification link to ${known}.`}</Banner> : null}
-        {!known ? (
-          <TextField
-            label="Email"
-            value={typedEmail}
-            onChangeText={setTypedEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-            error={fieldError ?? undefined}
-          />
-        ) : null}
-        {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
-        <Button label="Resend verification email" variant="secondary" onPress={resend} loading={busy} />
-        {account.status === 'signed_in' ? (
-          <Button label="Sign out" variant="secondary" onPress={account.signOut} />
+    <AuthFrame
+      title="Check your inbox"
+      subtitle={`We've sent a confirmation link to your email address. Confirm your email to activate your ${BRAND.name} account.`}
+      footer={
+        account.status === 'signed_in' ? (
+          <Button label="Sign out" variant="ghost" onPress={account.signOut} />
         ) : onBackToLogin ? (
-          <Button label="Back to log in" onPress={onBackToLogin} />
-        ) : null}
+          <Button label="Return to log in" variant="ghost" icon="back" onPress={onBackToLogin} />
+        ) : null
+      }
+    >
+      {known ? (
+        <View style={styles.sentTo} accessible accessibilityLabel={`Sent to ${maskEmail(known)}`}>
+          <Icon name="inbox" size={20} color={colors.accentOnTint} />
+          <Text style={styles.sentText}>{`Sent to ${maskEmail(known)}`}</Text>
+        </View>
+      ) : null}
+      <View style={styles.steps}>
+        {['Open the newest email from Workola (check spam or promotions too).', 'Tap "Confirm email address". It brings you back here and signs you in.', 'The link works once. If it has expired, send a new one below.'].map((line, i) => (
+          <View key={line} style={styles.step}>
+            <View style={styles.num}><Text style={styles.numText}>{String(i + 1)}</Text></View>
+            <Text style={styles.stepText}>{line}</Text>
+          </View>
+        ))}
+      </View>
+      <ResendForm fixedEmail={known ?? undefined} />
     </AuthFrame>
   );
 }
+
+const styles = StyleSheet.create({
+  sentTo: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.accentTint },
+  sentText: { fontSize: t.label.size + 1, lineHeight: t.label.line, fontWeight: '700', color: colors.accentOnTint },
+  steps: { gap: spacing.sm },
+  step: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  num: { width: 22, height: 22, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+  numText: { fontSize: t.caption.size, lineHeight: t.caption.line, fontWeight: '700', color: colors.text },
+  stepText: { flex: 1, fontSize: t.body.size, lineHeight: t.body.line, color: colors.text },
+});

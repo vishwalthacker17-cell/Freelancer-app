@@ -406,7 +406,7 @@ Supabase Auth (email + password) with PKCE e-mail links. Screens: Welcome (accou
 
 Nothing was changed in any project. Please check, in Authentication:
 1. **Email confirmation** on/off: the app supports both (with it on, sign-up shows "Check your email"). Decide for the shared dev project.
-2. **URL configuration**: add the redirect URLs the app uses to the allow-list: the web origin (e.g. `http://localhost:8081/**` for dev, plus the deployed domain later) and the native scheme `freelancerapp://**`. The links point to `/login` (verification) and `/update-password` (reset).
+2. **URL configuration**: set the **Site URL** to the deployed site (`https://workola.vercel.app`) and add every origin the app uses to **Redirect URLs**: `https://workola.vercel.app/**`, `http://localhost:8081/**` and `freelancerapp://**`. Verification links return to `/auth/callback`; reset links to `/update-password`. Full steps and the recommended email template: [docs/AUTH_EMAIL_SETUP.md](docs/AUTH_EMAIL_SETUP.md).
 3. **Password policy**: the app asks for 8+ characters with a letter and a number; set the project minimum to match or stricter.
 4. **Rate limits / CAPTCHA**: review sign-up and e-mail limits; the app maps limit errors to a friendly message.
 5. **Email templates/SMTP**: the built-in sender is rate-limited; configure custom SMTP before real users.
