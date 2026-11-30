@@ -241,6 +241,8 @@ export function homeFor(role: Role): '/freelancer/home' | '/company/home' | '/ad
 export function routeFor(state: AccountState): string | null {
   if (state.status !== 'signed_in') return null;
   if (state.recovery) return '/update-password';
-  if (state.role !== 'admin' && state.onboardingStep !== 'complete') return `/onboarding/${state.onboardingStep}`;
+  // Hackathon decision (dashboard first): signed-in accounts go straight to their own role's dashboard; unfinished
+  // onboarding is offered there (SetupBanner) and stays available at /onboarding/<step>. Server-side rules are
+  // unchanged: applying still needs a complete profile, CV and PAN; publishing still needs company verification.
   return homeFor(state.role);
 }

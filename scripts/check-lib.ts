@@ -1449,6 +1449,34 @@ t("auth redirects: environment-aware callback URL; confirmation returns to /auth
   const mock = read("scripts/dev/mock-engine.mjs");
   assert.ok(/verifyTokens\.delete\(token\)/.test(mock) && /error_code=otp_expired/.test(mock), "the local mock treats links as single-use and reports expired links like Supabase");
 });
+// ---- Immediate registration (hackathon): dashboard first, never a fake sign-in -----------------------------------------
+t("registration: signed-in accounts route to their OWN role dashboard; unfinished onboarding stays reachable; no role widening", async () => {
+  const { routeFor } = await import("../src/features/auth/AccountProvider.tsx").catch(() => ({ routeFor: null as never }));
+  const layout = readFileSync("app/_layout.tsx", "utf8");
+  assert.ok(/guard=\{normal && role === 'freelancer'\}/.test(layout) && /guard=\{normal && role === 'company'\}/.test(layout), "role areas still require the matching trusted role");
+  assert.ok(/guard=\{normal && role === 'admin'\}/.test(layout), "admin area unchanged");
+  assert.ok(/guard=\{normal && role !== 'admin' && !complete\}/.test(layout), "onboarding stays available while incomplete");
+  assert.ok(/guard=\{recovery\}/.test(layout) && /name="update-password"/.test(layout), "password recovery route kept");
+  assert.ok(existsSync("app/auth/callback.tsx"), "auth callback route kept");
+  const provider = readFileSync("src/features/auth/AccountProvider.tsx", "utf8");
+  assert.ok(/if \(state\.recovery\) return '\/update-password';\s*\n(\s*\/\/.*\n)*\s*return homeFor\(state\.role\);/.test(provider), "routeFor: recovery first, then the role's own home");
+  void routeFor;
+});
+t("registration: signup marks success only after a real session; no session means no redirect; notice is one-time and in memory", async () => {
+  const signup = readFileSync("app/(auth)/signup.tsx", "utf8");
+  assert.ok(!/router\.(replace|push)\('\/(freelancer|company|verify-email)/.test(signup), "signup never navigates by itself (the auth listener routes on a real session)");
+  assert.ok(/if \(needsEmailVerification\) \{[\s\S]*?setNoSession\(true\);\s*return;\s*\}[\s\S]*?markAccountCreated\(\);/.test(signup), "success is marked only when a session came back");
+  assert.ok(/if \(busy\) return;/.test(signup) && /loading=\{busy\}/.test(signup), "double submission is blocked and loading shown");
+  const { markAccountCreated, takeAccountCreated } = await import("../src/features/auth/signupNotice.ts");
+  assert.equal(takeAccountCreated(), false);
+  markAccountCreated();
+  assert.equal(takeAccountCreated(), true);
+  assert.equal(takeAccountCreated(), false, "shown once");
+  const banner = readFileSync("src/features/auth/SetupBanner.tsx", "utf8");
+  assert.ok(/Account created successfully/.test(banner) && /Finish setting up your profile/.test(banner) && /\/onboarding\/\$\{step\}/.test(banner), "dashboard shows the notice and resumes onboarding at the account's own step");
+  const repo = readFileSync("src/features/auth/authRepository.ts", "utf8");
+  assert.ok(/unexpected_failure/.test(repo) && !/service_role|SERVICE_ROLE/.test(repo), "profile/trigger failures surface as errors; no service keys in auth code");
+});
 await Promise.all(queue);
 console.log(`\n${n} checks passed`);
 

@@ -49,16 +49,17 @@ function RootStack() {
       <Stack.Protected guard={normal && role !== 'admin' && !complete}>
         <Stack.Screen name="onboarding/[step]" />
       </Stack.Protected>
-      <Stack.Protected guard={normal && role === 'freelancer' && complete}>
+      {/* Dashboard first: role areas no longer wait for onboarding (UX only; RLS and server checks protect data). */}
+      <Stack.Protected guard={normal && role === 'freelancer'}>
         <Stack.Screen name="freelancer" />
       </Stack.Protected>
-      <Stack.Protected guard={normal && role === 'company' && complete}>
+      <Stack.Protected guard={normal && role === 'company'}>
         <Stack.Screen name="company" />
       </Stack.Protected>
       <Stack.Protected guard={normal && role === 'admin'}>
         <Stack.Screen name="admin" />
       </Stack.Protected>
-      <Stack.Protected guard={normal && (role === 'freelancer' || role === 'company') && complete}>
+      <Stack.Protected guard={normal && (role === 'freelancer' || role === 'company')}>
         <Stack.Screen name="projects/[projectId]" />
       </Stack.Protected>
     </Stack>

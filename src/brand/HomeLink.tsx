@@ -13,12 +13,11 @@ const HOME: Record<Role, Href> = { freelancer: '/freelancer/home', company: '/co
 /**
  * Where the logo goes: signed out -> the public welcome page; signed in -> the dashboard of the account's OWN role,
  * read from the trusted account state (with the dev preview this is simply the demo account that is signed in, so
- * no role is changed or assumed). Accounts still in onboarding go to the root, which routes them to their next step.
+ * no role is changed or assumed).
  */
 export function useHomeHref(): Href {
   const account = useAccount();
   if (account.status !== 'signed_in') return '/welcome';
-  if (account.onboardingStep !== 'complete' && account.role !== 'admin') return '/';
   return HOME[account.role];
 }
 

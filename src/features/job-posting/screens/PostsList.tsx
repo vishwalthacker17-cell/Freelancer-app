@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { listMyJobs } from '../jobManageRepository';
 import { STATE_LABEL, type JobList, type JobRow, type JobState } from '../jobModel';
 import { Banner, Button, Card, EmptyState, ErrorState, GradientSurface, Icon, ResponsiveGrid, Screen, SegmentTabs, Skeleton, StatCard, StatusBadge, type IconName } from '@/components';
-import { useAccount } from '@/features/auth';
+import { SetupBanner, useAccount } from '@/features/auth';
 import { PublishBlockedNotice } from '@/features/company-profile/screens/PublishBlockedNotice';
 import type { StatusTone } from '@/components/StatusBadge';
 import { toAppError } from '@/lib/errors';
@@ -52,6 +52,7 @@ export function PostsList() {
         </GradientSurface>
       }
     >
+      <SetupBanner />
       <PublishBlockedNotice />
       <Body key={filter ?? 'all'} filter={filter} onFilter={setFilter} wide={wide} />
     </Screen>

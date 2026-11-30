@@ -43,7 +43,13 @@ export async function signUp(input: {
         emailRedirectTo: authRedirectUrl(AUTH_CALLBACK_PATH),
       },
     });
-    if (error) throw error;
+    if (error) {
+      // "Database error saving new user": the sign-up trigger could not create the profile, so no account exists.
+      if ((error as { code?: string }).code === 'unexpected_failure') {
+        throw new AppError('unknown', 'We could not finish creating your account. Please try again in a moment.', 'signup_failed');
+      }
+      throw error;
+    }
     // With e-mail confirmation on, Supabase hides duplicates by returning a user
     // with no identities instead of an error.
     if (data.user?.identities && data.user.identities.length === 0) {

@@ -1,5 +1,13 @@
 # Email confirmation and auth redirects (Supabase setup)
 
+> **Hackathon mode (current): immediate registration.** "Confirm email" is turned OFF in the hosted project
+> (Authentication → Sign In / Providers → Email). Sign-up returns a real Supabase session, the sign-up trigger creates
+> the profile with the chosen role, and the app opens the role's dashboard with "Account created successfully" and a
+> "Finish setting up your profile" prompt. This is an intentional, temporary reduction in email-verification security.
+> No other auth or security setting changes. If sign-up returns no session (confirmation still on), the app stays on
+> the sign-up page and says so; it never fakes a sign-in. To restore verification after the hackathon, turn
+> "Confirm email" back ON: the callback route, check-inbox screen and resend flow below are still in place.
+
 ## How the app returns from emails
 - Sign-up and "Resend confirmation email" send `emailRedirectTo = <current origin>/auth/callback`:
   - `https://workola.vercel.app/auth/callback` in production;
@@ -45,7 +53,7 @@ Leave "Reset password" on its default template (the `/update-password` flow is u
 
 ## 3. Expiry and sending
 - Authentication → Providers → Email:
-  - keep "Confirm email" ON (email verification is not disabled);
+  - "Confirm email": OFF during the hackathon (see the note at the top); ON again afterwards;
   - "Email OTP expiration" can be 3600 s (1 hour) or up to 86400 s (24 hours).
 - Each resend makes older links stop working, so always open the newest email.
 - Supabase's built-in email sender is heavily rate-limited (a few emails per hour). For a public launch or demo day, set up custom SMTP (Authentication → SMTP Settings).

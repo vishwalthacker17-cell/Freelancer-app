@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { BRAND } from '@/brand/brand';
-import { useAccount } from '@/features/auth';
 import { AuthFrame, RoleCards } from '@/features/auth/AuthFrame';
 import { signUp } from '@/features/auth/authRepository';
+import { markAccountCreated } from '@/features/auth/signupNotice';
 import { validateAccountType, validateSignUp, type AccountType, type FieldErrors, type SignUpField } from '@/features/auth/validation';
 import { Banner, Button, TextField } from '@/components';
 import { toAppError } from '@/lib/errors';
@@ -13,7 +13,6 @@ import { colors, fontSize, lineHeight } from '@/theme/tokens';
 
 export default function Signup() {
   const router = useRouter();
-  const account = useAccount();
   const params = useLocalSearchParams<{ type?: string }>();
   const [accountType, setAccountType] = useState<AccountType | null>(validateAccountType(params.type ?? null) ? (params.type as AccountType) : null);
   const [displayName, setDisplayName] = useState('');
@@ -22,6 +21,7 @@ export default function Signup() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors<SignUpField>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [noSession, setNoSession] = useState(false);
   const [busy, setBusy] = useState(false);
   const mounted = useRef(true);
   useEffect(() => () => void (mounted.current = false), []);
@@ -29,6 +29,7 @@ export default function Signup() {
   const submit = async () => {
     if (busy) return; // double-tap guard
     setFormError(null);
+    setNoSession(false);
     const found = validateSignUp({ accountType, displayName, email, password, confirmPassword });
     setErrors(found);
     if (Object.keys(found).length > 0 || !accountType) return;
@@ -37,10 +38,15 @@ export default function Signup() {
     try {
       const { needsEmailVerification } = await signUp({ accountType, displayName, email, password });
       if (needsEmailVerification) {
-        account.setPendingVerificationEmail(email.trim().toLowerCase());
-        router.replace('/verify-email');
+        // No session came back (email confirmation is still switched on in Supabase). Never pretend the user is in:
+        // stay here and say so. Nothing is navigated and no success is shown.
+        if (mounted.current) setNoSession(true);
+        return;
       }
-      // Otherwise a session already exists: the auth listener routes to onboarding.
+      // A real Supabase session exists. AccountProvider now loads the trusted profile (role from the sign-up trigger)
+      // and routes to the role's dashboard; it shows its error screen instead if the profile could not be loaded,
+      // in which case this notice is never displayed.
+      markAccountCreated();
     } catch (e) {
       const err = toAppError(e);
       if (err.field) setErrors({ [err.field]: err.message });
@@ -93,6 +99,11 @@ export default function Signup() {
           error={errors.confirmPassword}
         />
         {formError ? <Banner tone="error">{formError}</Banner> : null}
+        {noSession ? (
+          <Banner tone="warning" title="Account created, but you are not signed in yet">
+            Email confirmation is still switched on for this project, so we could not sign you in. Confirm your email, then log in.
+          </Banner>
+        ) : null}
         <Button label="Create account" icon="forward" iconPosition="end" onPress={submit} loading={busy} />
         <Text style={styles.small}>
           Before you share private details, each setup step says why we ask and who can see them.

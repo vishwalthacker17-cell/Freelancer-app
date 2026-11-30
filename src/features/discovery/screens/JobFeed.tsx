@@ -14,7 +14,7 @@ import { Banner, Button, ErrorState, FilterChip, IconButton, Screen, SectionHead
 import { MyProjectsCard } from '@/features/applications/screens/MyProjectsCard';
 import { FilterHelper } from '@/features/assistant/screens/FilterHelper';
 import { RecommendedJobs } from '@/features/matching/screens/RecommendedJobs';
-import { useAccount } from '@/features/auth';
+import { SetupBanner, useAccount } from '@/features/auth';
 import { listIndustries } from '@/features/freelancer-profile/skillsRepository';
 import { useBreakpoint } from '@/shell';
 import { toAppError } from '@/lib/errors';
@@ -93,6 +93,7 @@ function FeedLayout({ lookups }: { lookups: Lookups }) {
         />
       }
     >
+      <SetupBanner />
       <HomeStats />
       <MyProjectsCard />
       <FilterHelper
