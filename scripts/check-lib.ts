@@ -1379,6 +1379,45 @@ t("demo preview: one build-time flag; isolated in-browser engine; never contacts
   const env = read(".env.example");
   assert.ok(/^# EXPO_PUBLIC_WORKOLA_DEMO_MODE=true/m.test(env), "off by default in the example config");
 });
+// ---- Find Jobs search (bug fix): every word, any field, case/space-insensitive; works with filters ---------------------
+t("job search: the demo/local engine matches title, skills, description, company, category, job type, location and remote", async () => {
+  const { configureEngine, handle } = await import("./dev/mock-engine.mjs");
+  const { runDemoSeed } = await import("./dev/demo-seed-core.mjs");
+  const BASE = "https://search-test.invalid";
+  const engineFetch = async (url: string, init: RequestInit = {}) => {
+    const u = new URL(url); const headers: Record<string, string> = {}; new Headers(init.headers).forEach((v, k) => { headers[k] = v; });
+    const body = init.body == null ? new Uint8Array(0) : new Uint8Array(await new Response(init.body as BodyInit).arrayBuffer());
+    return new Promise<Response>((resolve) => { let status = 200; const out: Record<string, string> = {};
+      void handle({ method: init.method ?? "GET", url: u.pathname + u.search, headers, body }, { setHeader: (k: string, v: string) => { out[k] = v; }, writeHead: (st: number, h: Record<string, string> = {}) => { status = st; Object.assign(out, h); }, end: (d?: string | Uint8Array) => resolve(new Response(status === 204 ? null : ((d ?? "") as BodyInit), { status, headers: out })) }); });
+  };
+  configureEngine({ base: BASE, demoPassword: "test-only" });
+  await runDemoSeed({ base: BASE, fetchImpl: engineFetch as typeof fetch });
+  const sess = await (await engineFetch(`${BASE}/__admin/dev-session?role=freelancer`)).json() as { access_token: string };
+  const search = async (args: Record<string, unknown>) => {
+    const r = await engineFetch(`${BASE}/rest/v1/rpc/search_open_jobs`, { method: "POST", headers: { authorization: `Bearer ${sess.access_token}`, "content-type": "application/json" }, body: JSON.stringify({ p_limit: 50, p_offset: 0, ...args }) });
+    const j = await r.json() as { total: number; items: { title: string; id: string }[] };
+    assert.equal(new Set(j.items.map((i) => i.id)).size, j.items.length, "no duplicate results");
+    return j.items.map((i) => i.title);
+  };
+  const has = (titles: string[], re: RegExp) => titles.some((x) => re.test(x));
+  assert.ok(has(await search({ p_query: "React" }), /React dashboard/), "skill / title");
+  assert.ok(has(await search({ p_query: "UI Designer" }), /UI\/UX Designer/), "words in any order, not one exact phrase");
+  assert.ok((await search({ p_query: "Marketing" })).length >= 3, "category name");
+  assert.ok((await search({ p_query: "Remote" })).length >= 8, "remote status");
+  assert.ok((await search({ p_query: "part-time" })).length >= 5, "job type");
+  assert.equal((await search({ p_query: "Masala Lane" })).length, 3, "company name");
+  assert.ok(has(await search({ p_query: "copywri" }), /copywriter/), "partial word");
+  assert.deepEqual(await search({ p_query: "rEaCt" }), await search({ p_query: "  react  " }), "case and surrounding spaces are ignored");
+  assert.deepEqual(await search({ p_query: "zzqx unicorn" }), [], "no match returns nothing (nothing fabricated)");
+  assert.deepEqual(await search({ p_query: "b" }), await search({ p_query: "b" }), "stable");
+  const remoteMarketing = await search({ p_query: "Marketing", p_remote_only: true });
+  assert.ok(remoteMarketing.length >= 1 && remoteMarketing.length <= (await search({ p_query: "Marketing" })).length, "search and filters combine");
+  assert.deepEqual(await search({ p_query: "React", p_remote_only: true }), [], "the only React job is on-site, so React + remote-only is empty");
+  const ui = readFileSync("src/features/discovery/screens/JobFeed.tsx", "utf8");
+  assert.ok(/accessibilityLabel="Clear search"/.test(ui) && /accessibilityLabel="Search jobs"/.test(ui) && /onSubmitEditing=\{\(\) => commit\(text\)\}/.test(ui), "search button, clear button and Enter");
+  assert.ok(/Search all jobs for/.test(ui) && /together with your other filters/.test(ui), "a search hidden by filters says so and offers to search all jobs");
+  assert.ok(/public\.job_matches_search\(j\.id, v_q\)/.test(readFileSync("supabase/migrations/20261201100000_job_search_fields.sql", "utf8")), "production search uses the same rule (migration)");
+});
 await Promise.all(queue);
 console.log(`\n${n} checks passed`);
 

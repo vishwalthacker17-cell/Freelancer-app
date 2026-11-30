@@ -1445,6 +1445,19 @@ select is(tests.titles(public.search_open_jobs(p_query => 'copywriter', p_limit 
 select is(tests.titles(public.search_open_jobs(p_query => 'Figma', p_limit => 50)), array['DISC Logo designer', 'DISC Mid project', 'DISC Senior developer'], 'search by skill name');
 select is(tests.titles(public.search_open_jobs(p_query => 'Demo Company B', p_limit => 50)), array['DISC Remote copywriter'], 'search by company name');
 select is(tests.titles(public.search_open_jobs(p_query => '%_', p_limit => 50)), '{}'::text[], 'LIKE wildcards in the query are treated as plain text');
+-- 14b. broadened search (migration 20261201100000): every word partly matches some field; case and spaces ignored
+select is(tests.titles(public.search_open_jobs(p_query => 'DISC designer logo', p_limit => 50)), array['DISC Logo designer'], 'words in any order (not one exact phrase)');
+select is(tests.titles(public.search_open_jobs(p_query => '  disc   REMOTE  ', p_limit => 50)), array['DISC Remote copywriter'], 'remote status is searchable; case and extra spaces are ignored');
+select is(tests.titles(public.search_open_jobs(p_query => 'DISC part-time', p_limit => 50)), array['DISC Remote copywriter'], 'job type is searchable (part-time)');
+select is(tests.titles(public.search_open_jobs(p_query => 'DISC full time', p_limit => 50)), array['DISC Senior developer'], 'job type is searchable (full time, two words)');
+select is(tests.titles(public.search_open_jobs(p_query => 'DISC Pune', p_limit => 50)), array['DISC Senior developer'], 'location is searchable');
+select is(tests.titles(public.search_open_jobs(p_query => 'DISC on-site', p_limit => 50)), array['DISC Logo designer', 'DISC Mid project', 'DISC Senior developer'], 'on-site jobs are searchable');
+select is(tests.titles(public.search_open_jobs(p_query => 'DISC ' || (select name from public.industries where slug = 'design'), p_limit => 50)), array['DISC Logo designer', 'DISC Mid project'], 'industry (category) name is searchable');
+select is(tests.titles(public.search_open_jobs(p_query => 'copywri', p_limit => 50)), array['DISC Logo designer', 'DISC Remote copywriter'], 'partial words match (title word or required skill "Copywriting")');
+select is(tests.titles(public.search_open_jobs(p_query => 'DISC Senio', p_limit => 50)), array['DISC Senior developer'], 'partial title word');
+select is(tests.titles(public.search_open_jobs(p_query => 'DISC zzznomatch', p_limit => 50)), '{}'::text[], 'every word must match: an unknown word gives no results');
+select is(tests.titles(public.search_open_jobs(p_query => 'DISC remote', p_industry_ids => array[(select id::int from public.industries where slug = 'design')], p_limit => 50)), '{}'::text[], 'search and filters combine (AND), they do not override each other');
+select is(tests.titles(public.search_open_jobs(p_query => 'DISC %', p_limit => 50)), array['DISC Logo designer', 'DISC Mid project', 'DISC Remote copywriter', 'DISC Senior developer'], 'a lone wildcard character does not widen the search beyond the other words');
 -- single filters
 select is(tests.titles(public.search_open_jobs(p_query => 'DISC', p_industry_ids => array[(select id::int from public.industries where slug = 'design')], p_limit => 50)), array['DISC Logo designer', 'DISC Mid project'], 'industry filter');
 select is(tests.titles(public.search_open_jobs(p_query => 'DISC', p_industry_ids => array[(select id::int from public.industries where slug = 'design'), (select id::int from public.industries where slug = 'it')], p_limit => 50)), array['DISC Logo designer', 'DISC Mid project', 'DISC Remote copywriter', 'DISC Senior developer'], 'industry is multi-select');

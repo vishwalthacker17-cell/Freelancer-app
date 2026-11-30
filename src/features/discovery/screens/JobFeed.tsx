@@ -9,8 +9,8 @@ import { FilterSheet } from './FilterSheet';
 import { HomeHero, HomeStats } from './HomeHero';
 import { listAllRoles, searchJobs } from '../discoveryRepository';
 import { filterStore, useFilterState } from '../filterStore';
-import { activeChips, filterKey, isEmptyFilters, validateFilters, type FeedJob, type JobFilters, type Lookups } from '../jobFilters';
-import { Banner, Button, ErrorState, FilterChip, Screen, SectionHeader, TextField } from '@/components';
+import { EMPTY_FILTERS, activeChips, filterKey, isEmptyFilters, validateFilters, type FeedJob, type JobFilters, type Lookups } from '../jobFilters';
+import { Banner, Button, ErrorState, FilterChip, IconButton, Screen, SectionHeader, TextField } from '@/components';
 import { MyProjectsCard } from '@/features/applications/screens/MyProjectsCard';
 import { FilterHelper } from '@/features/assistant/screens/FilterHelper';
 import { RecommendedJobs } from '@/features/matching/screens/RecommendedJobs';
@@ -74,8 +74,10 @@ function FeedLayout({ lookups }: { lookups: Lookups }) {
     filterStore.clearAll();
     setSearchKey((k) => k + 1);
   };
+  // Keep the search words, drop every other filter (offered when search + filters find nothing).
+  const searchAll = () => set({ ...EMPTY_FILTERS, query: filters.query });
 
-  const feed = Object.keys(errors).length ? <Banner tone="error">{Object.values(errors)[0] ?? 'Check the filters.'}</Banner> : <FeedBody key={`${filterKey(filters)}#${refresh}`} filters={filters} onClear={clearAll} />;
+  const feed = Object.keys(errors).length ? <Banner tone="error">{Object.values(errors)[0] ?? 'Check the filters.'}</Banner> : <FeedBody key={`${filterKey(filters)}#${refresh}`} filters={filters} onClear={clearAll} onSearchAll={searchAll} />;
 
   return (
     <Screen
@@ -155,17 +157,31 @@ function FeedLayout({ lookups }: { lookups: Lookups }) {
 }
 
 /** Debounced search box (title, keyword, skill, company). */
+/**
+ * Search box: results update as you type (debounced), on Enter and with the Search button; the clear button removes
+ * the words. Leading and trailing spaces are ignored. Matching (every word, any field, case-insensitive) is done by
+ * the search_open_jobs function.
+ */
 function SearchBar({ value, onCommit }: { value: string; onCommit: (q: string) => void }) {
   const [text, setText] = useState(value);
+  const commit = (q: string) => onCommit(q.trim());
   useEffect(() => {
-    if (text === value) return;
-    const t = setTimeout(() => onCommit(text), 450);
+    if (text.trim() === value.trim()) return;
+    const t = setTimeout(() => onCommit(text.trim()), 450);
     return () => clearTimeout(t);
   }, [text, value, onCommit]);
-  return <TextField label="Search jobs" value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} maxLength={80} placeholder="Title, skill, keyword or company" returnKeyType="search" onSubmitEditing={() => onCommit(text)} />;
+  return (
+    <View style={styles.searchRow}>
+      <View style={styles.searchField}>
+        <TextField label="Search jobs" value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} maxLength={80} placeholder="Title, skill, company, location or job type" returnKeyType="search" onSubmitEditing={() => commit(text)} />
+      </View>
+      {text ? <IconButton icon="close" accessibilityLabel="Clear search" onPress={() => { setText(''); commit(''); }} /> : null}
+      <Button label="Search" icon="search" accessibilityLabel="Search jobs" onPress={() => commit(text)} />
+    </View>
+  );
 }
 
-function FeedBody({ filters, onClear }: { filters: JobFilters; onClear: () => void }) {
+function FeedBody({ filters, onClear, onSearchAll }: { filters: JobFilters; onClear: () => void; onSearchAll: () => void }) {
   const router = useRouter();
   const first = useAsync(() => searchJobs(filters, 0));
   const [extra, setExtra] = useState<FeedJob[]>([]);
@@ -179,6 +195,8 @@ function FeedBody({ filters, onClear }: { filters: JobFilters; onClear: () => vo
   const items = [...page.items, ...extra];
   const hasMore = more ?? page.hasMore;
   const empty = isEmptyFilters(filters);
+  const query = filters.query.trim();
+  const otherFilters = !isEmptyFilters({ ...filters, query: '' });
 
   const loadMore = async () => {
     if (busy) return;
@@ -200,8 +218,19 @@ function FeedBody({ filters, onClear }: { filters: JobFilters; onClear: () => vo
       <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.count}>{`${page.total} ${page.total === 1 ? 'job' : 'jobs'}${empty ? '' : page.total === 1 ? ' matches your search and filters' : ' match your search and filters'}`}</Text>
       {items.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.text}>{empty ? 'There are no open jobs right now. Check back soon.' : 'No jobs match these filters.'}</Text>
-          {!empty ? <Button label="Clear all filters" onPress={onClear} /> : null}
+          <Text style={styles.text}>
+            {empty
+              ? 'There are no open jobs right now. Check back soon.'
+              : query && otherFilters
+                ? `No jobs match “${query}” together with your other filters.`
+                : query
+                  ? `No open jobs match “${query}”. Try fewer or different words.`
+                  : 'No jobs match these filters.'}
+          </Text>
+          <View style={styles.row}>
+            {query && otherFilters ? <Button label={`Search all jobs for “${query}”`} onPress={onSearchAll} /> : null}
+            {!empty ? <Button label={query && !otherFilters ? 'Clear search' : 'Clear all filters'} variant={query && otherFilters ? 'secondary' : 'primary'} onPress={onClear} /> : null}
+          </View>
         </View>
       ) : (
         items.map((j) => <FeedCard key={j.id} job={j} onOpen={() => router.push(jobDetailHref(j.id, 'feed') as never)} />)
@@ -222,5 +251,7 @@ const styles = StyleSheet.create({
   count: { fontSize: fontSize.body, lineHeight: lineHeight.body, fontWeight: '700', color: colors.text },
   text: { fontSize: fontSize.body, lineHeight: lineHeight.body, color: colors.text, textAlign: 'center' },
   empty: { gap: spacing.md, alignItems: 'center', paddingVertical: spacing.xl },
+  searchRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
+  searchField: { flex: 1, minWidth: 0 },
 });
 

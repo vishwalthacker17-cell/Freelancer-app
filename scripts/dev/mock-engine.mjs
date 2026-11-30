@@ -374,9 +374,24 @@ function searchOpenJobs(b, u, res) {
   const q = (b.p_query ?? '').trim().slice(0, 80).toLowerCase();
   const names = (jobId) => tables.job_skills.filter((s) => s.job_id === jobId).map((s) => tables.skills.find((x) => x.id === s.skill_id)?.name ?? '');
   const top = (j) => j.pay_max_paise ?? j.pay_min_paise;
+  // Mirrors public.job_matches_search (migration 20261201100000): every word of the query must start a word in at least
+  // one field (title, description, company, skills, industry, role, job type, experience, city, remote / on-site).
+  const words = q.split(/\s+/).filter(Boolean);
+  const jobMatchesSearch = (j, co, query) => {
+    if (esc(j.title).includes(query)) return true; // the whole phrase in the title (previous behaviour)
+    const fields = [j.title, j.description ?? '', co?.name ?? '', ...names(j.id),
+      tables.industries.find((x) => x.id === j.industry_id)?.name ?? '', tables.job_roles.find((x) => x.id === j.role_id)?.name ?? '',
+      String(j.job_type ?? '').replace(/_/g, ' '), String(j.job_type ?? '').replace(/_/g, '-'), String(j.experience_level ?? '').replace(/_/g, ' '),
+      j.city ?? '', j.is_remote ? 'remote' : '', !j.is_remote && j.city ? 'on-site onsite' : ''].map(esc);
+    // Word-start match, like the SQL helper: "copywri" finds "copywriter"; a stray letter does not match inside words.
+    return words.every((w) => {
+      const re = new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`, 'iu'); // query is matched literally
+      return fields.some((f) => re.test(f));
+    });
+  };
   let rows = tables.jobs.filter((j) => j.state === 'open' && new Date(j.deadline_at) > new Date()).filter((j) => {
     const co = tables.companies.find((c) => c.id === j.company_id);
-    if (q && !(esc(j.title).includes(q) || esc(j.description ?? '').split(/\W+/).includes(q) || esc(co?.name ?? '').includes(q) || names(j.id).some((n) => esc(n).includes(q)))) return false;
+    if (q && !jobMatchesSearch(j, co, q)) return false;
     if (b.p_industry_ids?.length && !b.p_industry_ids.includes(j.industry_id)) return false;
     if (b.p_role_ids?.length && !b.p_role_ids.includes(j.role_id)) return false;
     if (b.p_pay_type && j.pay_type !== b.p_pay_type) return false;
