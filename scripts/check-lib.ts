@@ -1028,7 +1028,7 @@ t("design docs: the design system document, visual QA checklist and screen compo
 t("demo data: synthetic only, labelled, local-only seeding, no reviews or payments", () => {
   const read = (f: string) => readFileSync(f, "utf8");
   const seedSql = read("supabase/seed.sql");
-  const mock = read("scripts/dev/mock-supabase.mjs");
+  const mock = read("scripts/dev/mock-engine.mjs");
   const demoSeed = read("scripts/dev/demo-seed.mjs");
   for (const [name, src] of [["seed.sql", seedSql], ["demo-seed", demoSeed]] as const) {
     for (const e of src.match(/[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]+/gi) ?? []) assert.ok(/@example\.(test|com)$/i.test(e) || /noreply/.test(e), `${name}: ${e} uses a reserved test domain`);
@@ -1129,7 +1129,7 @@ t("usability: hidden traps are explained where they happen", () => {
   assert.ok(/Noted: you have no work experience yet/.test(read("src/features/freelancer-profile/screens/ExperienceStep.tsx")), "the no-experience choice is confirmed");
 });
 t("usability: demo GSTINs in the seed and mock have valid check characters (they are rejected otherwise)", () => {
-  const all = `${readFileSync("supabase/seed.sql", "utf8")}\n${readFileSync("scripts/dev/mock-supabase.mjs", "utf8")}`;
+  const all = `${readFileSync("supabase/seed.sql", "utf8")}\n${readFileSync("scripts/dev/mock-engine.mjs", "utf8")}`;
   const found = [...new Set(all.match(/\b99DEMO[A-Z]\d{4}[A-Z]\d[A-Z][0-9A-Z]\b/g) ?? [])];
   assert.ok(found.length >= 2);
   for (const g of found) assert.equal(g[14], gstinCheckChar(g.slice(0, 14)), g);
@@ -1200,7 +1200,7 @@ t("redesign phase 2: the projects list reads only through the member-only policy
   assert.deepEqual(sortProjects(parseProjectList([
     { id: "done", title: "a", state: "completed", created_at: "2026-03-01" }, { id: "old", title: "b", state: "active", created_at: "2026-01-01" }, { id: "new", title: "c", state: "setup", created_at: "2026-02-01" },
   ])).map((p) => p.id), ["new", "old", "done"], "open projects first, newest first");
-  const mock = read("scripts/dev/mock-supabase.mjs");
+  const mock = read("scripts/dev/mock-engine.mjs");
   assert.ok(/table === 'projects'[\s\S]{0,200}permission denied for table projects[\s\S]{0,200}wrMember\(u, p\)/.test(mock), "the mock mirrors projects_select (members only, read-only)");
 });
 t("redesign phase 2: shell keeps landmarks and skip link, offers an account menu with existing actions, and a labelled bell", () => {
@@ -1232,13 +1232,13 @@ t("dev preview: development only, local mock only, no credentials, one central s
   const flag = readFileSync("src/dev/devPreview.ts", "utf8");
   assert.ok(/__DEV__ && process\.env\.EXPO_PUBLIC_DEV_PREVIEW === 'true' && isLocalMock\(/.test(flag), "gated on __DEV__, the flag and the local mock");
   const layout = readFileSync("app/_layout.tsx", "utf8");
-  assert.ok(/if \(__DEV__\) \{[\s\S]*require\('@\/dev\/DevPreviewBar'\)/.test(layout), "the bar is only required in development builds");
-  assert.ok(!/^import[^;]*@\/dev\//m.test(layout), "no static import that would ship the module in production");
+  assert.ok(/if \(__DEV__ \|\| process\.env\.EXPO_PUBLIC_WORKOLA_DEMO_MODE === 'true'\) \{[\s\S]*require\('@\/features\/demo\/DemoPreviewPanel'\)/.test(layout), "the panel is only required in development or when the demo flag is on");
+  assert.ok(!/^import[^;]*(@\/dev\/|DemoPreviewPanel|demoBackend)/m.test(layout), "no static import that would ship the preview in builds without it");
   const files = readdirSync("src/dev").map((f) => readFileSync(join("src/dev", f), "utf8")).join("\n");
   assert.ok(!/password|DemoPass|@example\.test|signInWithPassword|service_role|secret/i.test(files.replace(/\/\/.*$/gm, "")), "no credentials or demo e-mails in the client");
   assert.ok(!/localStorage|sessionStorage|AsyncStorage|SecureStore|console\./.test(files), "the previous session is kept in memory only and nothing is logged");
   assert.ok(!/role\s*[:=]\s*['"]admin|update_profile|set_role|\.from\('profiles'\)\.(update|upsert)/.test(files), "never changes a role or profile");
-  const mock = readFileSync("scripts/dev/mock-supabase.mjs", "utf8");
+  const mock = readFileSync("scripts/dev/mock-engine.mjs", "utf8");
   assert.ok(/case '\/__admin\/dev-session'/.test(mock) && /northwind\.demo@example\.test/.test(mock) && /asha\.demo@example\.test/.test(mock), "the mock issues sessions only for the two seeded demo accounts");
   assert.ok(/EXPO_PUBLIC_DEV_PREVIEW/.test(readFileSync(".env.example", "utf8")) && /^# EXPO_PUBLIC_DEV_PREVIEW=true/m.test(readFileSync(".env.example", "utf8")), "off by default in the example config");
 });
@@ -1272,7 +1272,7 @@ t("appearance: defaults are Workola Violet / Light / Classic; unknown saved valu
   assert.ok(/appearanceStore\.preview\(null\)/.test(studio), "leaving or cancelling restores the saved appearance");
 });
 t("demo marketplace: lives only in the local-mock seed, labelled, idempotent, with Indian rupee budgets", () => {
-  const mock = readFileSync("scripts/dev/mock-supabase.mjs", "utf8");
+  const mock = readFileSync("scripts/dev/mock-engine.mjs", "utf8");
   const start = mock.indexOf("function buildDemoBase()"); const body = mock.slice(start, mock.indexOf("\n}\n", start));
   assert.ok(/^\s*reset\(\);/m.test(body.split("\n").slice(1, 3).join("\n")), "the seed starts from reset(), so re-running never duplicates jobs");
   const titles = [...body.matchAll(/job\(\w+\.co, \{ title: '([^']+)'/g)].map((m) => m[1]!);
@@ -1352,6 +1352,32 @@ t("application timeline: real statuses in order; only reached steps are done; sk
   assert.equal(states("hired", { appliedAt: "a", history: [{ at: "b", to: "viewed" }, { at: "c", to: "hired" }] }), "applied:done viewed:done shortlisted:skipped hired:current");
   assert.equal(states("rejected", { appliedAt: "a", history: [{ at: "b", to: "viewed" }, { at: "c", to: "rejected" }] }), "applied:done viewed:done shortlisted:skipped rejected:current", "Rejected replaces Hired as the final step");
   assert.equal(timelineSteps("viewed", { appliedAt: "2026-11-01T10:00:00Z", viewedAt: "2026-11-02T09:00:00Z" })[1]!.date, "2026-11-02");
+});
+// ---- Workola Demo Preview (hackathon) ----------------------------------------------------------------------------------
+t("demo preview: one build-time flag; isolated in-browser engine; never contacts the real backend; no credentials", () => {
+  const read = (f: string) => readFileSync(f, "utf8");
+  const mode = read("src/features/demo/demoMode.ts");
+  assert.ok(/DEMO_MODE_ENABLED = process\.env\.EXPO_PUBLIC_WORKOLA_DEMO_MODE === 'true'/.test(mode), "single flag, literal so Expo inlines it at build time");
+  assert.ok(/role = DEMO_MODE_ENABLED \? next : null/.test(mode) && /if \(!DEMO_MODE_ENABLED \|\| !web\) return null/.test(mode), "no preview state at all when the flag is off");
+  const backend = read("src/features/demo/demoBackend.ts");
+  assert.ok(/DEMO_ORIGIN = 'https:\/\/demo\.workola\.invalid'/.test(backend), "the demo client points at an unresolvable address");
+  assert.ok(/if \(url\.origin !== DEMO_ORIGIN\) throw/.test(backend), "any other address is refused, so no real request can leave the preview");
+  assert.ok(/global: \{ fetch: demoFetch/.test(backend) && /storageKey: 'workola-demo-preview'/.test(backend), "separate client, separate session storage");
+  assert.ok(/demoPassword: randomPassword\(\)/.test(backend) && !/DemoPass|sb_secret|service_role/.test(backend), "fictional accounts get a random per-load password; no credential in the code");
+  assert.ok(!/EXPO_PUBLIC_SUPABASE_URL|readSupabaseConfig/.test(backend), "the demo never reads the real project configuration");
+  const client = read("src/lib/supabase/client.ts");
+  assert.ok(/const demo = demoProvider\?\.\(\);\s*if \(demo\) return demo;/.test(client), "repositories get the demo client only while a preview role is active");
+  const engine = read("scripts/dev/mock-engine.mjs");
+  assert.ok(!/from 'node:|\bprocess\.|\bBuffer\./.test(engine), "the engine is runtime-neutral (runs in the browser)");
+  assert.ok(!/DemoPass#2026/.test(engine), "the local demo password lives only in the Node host");
+  assert.ok(/DemoPass#2026/.test(read("scripts/dev/mock-supabase.mjs")) && /configureEngine\(/.test(read("scripts/dev/mock-supabase.mjs")), "the local server configures the engine");
+  const panel = read("src/features/demo/DemoPreviewPanel.tsx");
+  for (const label of ["WORKOLA DEMO PREVIEW", "Exit Demo", "Preview as the demo", "Sample data only"]) assert.ok(panel.includes(label), label);
+  assert.ok(!existsSync("src/dev/DevPreviewBar.tsx"), "one switcher: the old dev bar was folded into the panel");
+  const layout = read("app/_layout.tsx");
+  assert.ok(/<AccountProvider key=\{demoRole \? 'demo-preview' : 'real'\}>/.test(layout), "entering or leaving remounts the account state on the matching client");
+  const env = read(".env.example");
+  assert.ok(/^# EXPO_PUBLIC_WORKOLA_DEMO_MODE=true/m.test(env), "off by default in the example config");
 });
 await Promise.all(queue);
 console.log(`\n${n} checks passed`);

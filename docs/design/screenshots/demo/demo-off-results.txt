@@ -1,0 +1,2 @@
+PASS Flag off: no demo panel on the landing page
+PASS Flag off: freelancer pages stay protected (redirect to sign-in)  [/welcome]

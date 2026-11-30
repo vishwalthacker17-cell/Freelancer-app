@@ -1,0 +1,20 @@
+PASS Logged out: demo panel visible on the landing page
+PASS Freelancer: opens the Freelancer Dashboard with demo data, no login  [/freelancer/home]
+PASS Freelancer: freelancer navigation shown
+PASS Freelancer page /freelancer/saved shows demo data
+PASS Freelancer page /freelancer/offers shows demo data
+PASS Freelancer page /freelancer/projects shows demo data
+PASS Freelancer page /freelancer/accounts/portfolio shows demo data
+PASS Saving a job works in the preview (simulated in this tab)
+PASS Refresh keeps the demo role and page  [/freelancer/jobs/2be015f0-530e-4602-a77d-6cae38a860e8]
+PASS Company: opens the Employer Dashboard with hiring demo data  [/company/home]
+PASS Company: employer navigation shown
+PASS Company: applicants list  [/company/jobs/8f051b1c-38ec-4549-a77f-95278457e46a/applicants]
+PASS Company: candidate profile  [/company/jobs/8f051b1c-38ec-4549-a77f-95278457e46a/applicants/3c3803cd-be63-431b-a3be-40e208839e8b]
+PASS Company: projects
+PASS Company -> Freelancer switch
+PASS Phone: compact DEMO pill sits above the bottom navigation  [{"bottom":740,"navTop":758}]
+PASS Exit Demo returns to the landing page, signed out  [/welcome]
+PASS After exit, freelancer pages are protected again  [/welcome]
+PASS Preview made zero requests to the real backend  [0 real, 0 to the demo address (expected 0: answered in-tab)]
+PASS Real login after exiting uses the real backend and works  [/company/home, 11 real requests]

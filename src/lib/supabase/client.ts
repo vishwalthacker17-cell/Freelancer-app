@@ -25,7 +25,18 @@ export type AppSupabaseClient = SupabaseClient<Database>;
 
 let client: AppSupabaseClient | null = null;
 
+// Workola Demo Preview (src/features/demo/demoBackend.ts, only bundled when the demo flag is on or in development):
+// while a preview role is active this returns an isolated client whose requests are answered inside the browser tab.
+// It never replaces or touches the real client below, or any real session.
+type DemoClientProvider = () => AppSupabaseClient | null;
+let demoProvider: DemoClientProvider | null = null;
+export function setDemoClientProvider(provider: DemoClientProvider): void {
+  demoProvider = provider;
+}
+
 export function getSupabase(): AppSupabaseClient {
+  const demo = demoProvider?.();
+  if (demo) return demo;
   if (client) return client;
 
   const result = readSupabaseConfig();
