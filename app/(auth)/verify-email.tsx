@@ -1,5 +1,10 @@
-import { PlaceholderScreen } from '@/components';
+import { useRouter } from 'expo-router';
 
+import { VerifyEmailPanel } from '@/features/auth/screens/StateScreens';
+
+// Post-sign-up "check your email" state. The address lives in memory only
+// (never in the URL); a refresh simply asks for it again before resending.
 export default function VerifyEmail() {
-  return <PlaceholderScreen title="Verify your email" planned="Email-verification state, if enabled in the Supabase project (Prompt 8)." />;
+  const router = useRouter();
+  return <VerifyEmailPanel onBackToLogin={() => router.replace('/login')} />;
 }

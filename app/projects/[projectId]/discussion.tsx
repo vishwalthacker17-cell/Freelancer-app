@@ -1,5 +1,9 @@
-import { PlaceholderScreen } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
 
+import { DiscussionScreen } from '@/features/workroom/screens/DiscussionScreen';
+
+// Members only: the database returns not_found to anyone else.
 export default function WorkroomDiscussion() {
-  return <PlaceholderScreen title="Discussion" planned="Project-only discussion between the hired parties (Prompt 19). Messaging is not implemented yet." />;
+  const { projectId } = useLocalSearchParams<{ projectId: string }>();
+  return <DiscussionScreen key={String(projectId)} projectId={String(projectId)} />;
 }

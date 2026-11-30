@@ -1,5 +1,8 @@
-import { PlaceholderScreen } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
+
+import { ModerationDetail } from '@/features/reports/screens/ModerationDetail';
 
 export default function ReportDetail() {
-  return <PlaceholderScreen title="Report" planned="Report detail, state change and internal note, with an audit record (P1)." />;
+  const { reportId } = useLocalSearchParams<{ reportId: string }>();
+  return <ModerationDetail key={String(reportId)} reportId={String(reportId)} />;
 }

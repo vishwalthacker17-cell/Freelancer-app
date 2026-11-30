@@ -1,5 +1,9 @@
-import { PlaceholderScreen } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
 
-export default function ManageJob() {
-  return <PlaceholderScreen title="Job" planned="Job overview: preview, edit, close, and open its applicants." />;
+import { ManageJob } from '@/features/job-posting/screens/ManageJob';
+
+// One post. The server returns `not_found` unless this company owns it.
+export default function ManageJobScreen() {
+  const { jobId } = useLocalSearchParams<{ jobId: string }>();
+  return <ManageJob key={String(jobId)} jobId={String(jobId)} />;
 }

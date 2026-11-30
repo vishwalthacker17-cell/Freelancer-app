@@ -1,5 +1,9 @@
-import { PlaceholderScreen } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
 
+import { TasksScreen } from '@/features/workroom/screens/TasksScreen';
+
+// Members only: the database returns not_found to anyone else.
 export default function WorkroomTasks() {
-  return <PlaceholderScreen title="Tasks" planned="Task list/board: To do, In progress, In review, Done." />;
+  const { projectId } = useLocalSearchParams<{ projectId: string }>();
+  return <TasksScreen key={String(projectId)} projectId={String(projectId)} />;
 }

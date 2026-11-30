@@ -1,10 +1,7 @@
-import { PlaceholderScreen } from '@/components';
+import { JobWizard } from '@/features/job-posting/screens/JobWizard';
 
+// Add Post: a guided wizard. Drafts are saved on the server; publishing is gated by the
+// database (ownership, completeness, deadline and the company verification policy).
 export default function AddPost() {
-  return (
-    <PlaceholderScreen
-      title="Add Post"
-      planned="Guided job-posting steps with preview and explicit publish confirmation. Publishing is gated server-side by company verification (Prompt 13)."
-    />
-  );
+  return <JobWizard jobId={null} />;
 }

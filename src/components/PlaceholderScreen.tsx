@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { Card } from './Card';
 import { Screen } from './Screen';
-import { colors, fontSize } from '@/theme/tokens';
+import { colors, fontSize, lineHeight } from '@/theme/tokens';
 
 /**
  * Temporary body for routes that are not built yet. Makes it obvious that the
@@ -29,4 +29,4 @@ export function PlaceholderScreen({
   );
 }
 
-const styles = StyleSheet.create({ text: { fontSize: fontSize.body, color: colors.text } });
+const styles = StyleSheet.create({ text: { fontSize: fontSize.body, lineHeight: lineHeight.body, color: colors.text } });

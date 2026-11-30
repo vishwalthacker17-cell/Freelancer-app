@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="robots" content="noindex" />
+    <title>%WEB_TITLE%</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- react-native-web recommended reset (same as the Expo default template). -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+        background: #f6f5fb;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      .boot {
+        margin: auto;
+        max-width: 28rem;
+        padding: 1.5rem;
+        font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color: #19172c;
+        text-align: center;
+      }
+      .boot small {
+        display: block;
+        margin-top: 0.5rem;
+        color: #5c5873;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>
+      <div class="boot">
+        Workola needs JavaScript. Please enable JavaScript in your browser and reload this page.
+      </div>
+    </noscript>
+    <!--
+      Readable fallback: React replaces this text on its first render. If the app bundle cannot load (offline, blocked,
+      failed deployment), the visitor still sees what to do instead of a blank page. No script, so it works under a strict CSP.
+    -->
+    <div id="root">
+      <div class="boot" role="status">
+        Loading Workola…
+        <small>If this message stays for more than a few seconds, check your connection and reload the page.</small>
+      </div>
+    </div>
+  </body>
+</html>

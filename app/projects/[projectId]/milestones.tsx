@@ -1,10 +1,9 @@
-import { PlaceholderScreen } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
 
+import { MilestonesScreen } from '@/features/workroom/screens/MilestonesScreen';
+
+// Members only: the database returns not_found to anyone else.
 export default function WorkroomMilestones() {
-  return (
-    <PlaceholderScreen
-      title="Milestones"
-      planned="Progress and terms tracker. It is not escrow and does not hold, release or guarantee payment."
-    />
-  );
+  const { projectId } = useLocalSearchParams<{ projectId: string }>();
+  return <MilestonesScreen key={String(projectId)} projectId={String(projectId)} />;
 }

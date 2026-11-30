@@ -1,10 +1,24 @@
+import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { colors, fontSize, radius, spacing, touchTarget } from '@/theme/tokens';
+import { colors, radius, spacing, touchTarget, type as t } from '@/theme/tokens';
 
 type Props = Pick<
   TextInputProps,
-  'value' | 'onChangeText' | 'placeholder' | 'keyboardType' | 'autoCapitalize' | 'editable'
+  | 'value'
+  | 'onChangeText'
+  | 'placeholder'
+  | 'keyboardType'
+  | 'autoCapitalize'
+  | 'editable'
+  | 'autoComplete'
+  | 'textContentType'
+  | 'returnKeyType'
+  | 'onSubmitEditing'
+  | 'maxLength'
+  | 'autoCorrect'
+  | 'multiline'
+  | 'numberOfLines'
 > & {
   label: string;
   error?: string;
@@ -14,8 +28,9 @@ type Props = Pick<
   secure?: boolean;
 };
 
-/** Labelled input with an inline error linked via accessibility props. */
+/** Labelled input with an inline error linked via accessibility props. Focus is shown by a thicker accent border (web adds the global ring). */
 export function TextField({ label, error, helper, required, secure, ...input }: Props) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>
@@ -27,7 +42,9 @@ export function TextField({ label, error, helper, required, secure, ...input }: 
         secureTextEntry={secure}
         accessibilityLabel={label}
         aria-invalid={error ? true : undefined}
-        style={[styles.input, error ? styles.inputError : null]}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[styles.input, input.multiline ? styles.multiline : null, input.editable === false ? styles.readOnly : null, focused ? styles.focused : null, error ? styles.inputError : null]}
         placeholderTextColor={colors.textMuted}
       />
       {error ? (
@@ -42,19 +59,22 @@ export function TextField({ label, error, helper, required, secure, ...input }: 
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs },
-  label: { fontSize: fontSize.caption, fontWeight: '600', color: colors.text },
+  wrap: { gap: spacing.xs + 2 },
+  label: { fontSize: t.label.size, lineHeight: t.label.line, fontWeight: '600', color: colors.text },
   input: {
-    minHeight: touchTarget,
+    minHeight: touchTarget + 4,
     paddingHorizontal: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
-    fontSize: fontSize.body,
+    fontSize: t.body.size,
     color: colors.text,
   },
-  inputError: { borderColor: colors.danger },
-  error: { fontSize: fontSize.caption, color: colors.danger },
-  helper: { fontSize: fontSize.caption, color: colors.textMuted },
+  multiline: { minHeight: touchTarget * 2.5, paddingVertical: spacing.sm + 2, textAlignVertical: 'top' },
+  readOnly: { backgroundColor: colors.surfaceMuted },
+  focused: { borderColor: colors.accent, borderWidth: 2, paddingHorizontal: spacing.md - 1 },
+  inputError: { borderColor: colors.danger, borderWidth: 2, paddingHorizontal: spacing.md - 1 },
+  error: { fontSize: t.caption.size, lineHeight: t.caption.line, color: colors.danger },
+  helper: { fontSize: t.caption.size, lineHeight: t.caption.line, color: colors.textMuted },
 });

@@ -1,10 +1,11 @@
-import { PlaceholderScreen } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
 
+import { parseJobViewSource } from '@/features/analytics/jobViewSource';
+import { JobDetailView } from '@/features/discovery/screens/JobDetailView';
+
+// One job as a freelancer may read it. The server answers `not_found` for anything not visible to them.
+// `from` only says which list opened it (a fixed code for the job_viewed analytics event).
 export default function JobDetail() {
-  return (
-    <PlaceholderScreen
-      title="Job detail"
-      planned="Scope, pay with its basis, required skills, deadline and the company's honest verification state, plus Apply, Save and Report."
-    />
-  );
+  const { jobId, from } = useLocalSearchParams<{ jobId: string; from?: string }>();
+  return <JobDetailView key={String(jobId)} jobId={String(jobId)} source={parseJobViewSource(from)} />;
 }

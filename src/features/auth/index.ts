@@ -1,3 +1,3 @@
-export { AccountProvider, useAccount, homeFor } from './AccountProvider';
-export type { Role, AccountState } from './AccountProvider';
+export { AccountProvider, useAccount, homeFor, routeFor } from './AccountProvider';
+export type { Role, AccountState, Notice, OnboardingStep } from './AccountProvider';
 export { RoleGuard } from './RoleGuard';

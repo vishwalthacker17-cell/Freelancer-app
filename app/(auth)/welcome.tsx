@@ -1,43 +1,41 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { Button, Card, Screen } from '@/components';
-import { useAccount } from '@/features/auth';
-import { colors, fontSize } from '@/theme/tokens';
+import { BRAND } from '@/brand/brand';
+import { Button } from '@/components';
+import { AuthFrame, RoleCards } from '@/features/auth/AuthFrame';
+import type { AccountType } from '@/features/auth/validation';
+import { colors, type as t } from '@/theme/tokens';
 
+// Intentionally public: no personal or marketplace data is shown here.
 export default function Welcome() {
   const router = useRouter();
-  const { devRolePickerEnabled, devSignInAs } = useAccount();
-
+  const [choice, setChoice] = useState<AccountType | null>(null);
   return (
-    <Screen
-      title="Freelancer Marketplace"
+    <AuthFrame
+      title="Get started"
       subtitle="Find suitable work. Evaluate real skills. Manage the work in one place."
+      footer={
+        <>
+          <Button label="Already have an account? Log in" variant="ghost" onPress={() => router.push('/login')} />
+          <Button label="Help and safety" variant="ghost" icon="help" onPress={() => router.push('/help')} />
+        </>
+      }
     >
-      <Card>
-        <Text style={styles.text}>Placeholder welcome screen. Account creation is not built yet.</Text>
-        <Button label="Create account" onPress={() => router.push('/signup')} />
-        <Button label="Log in" variant="secondary" onPress={() => router.push('/login')} />
-        <Button label="Help and safety" variant="secondary" onPress={() => router.push('/help')} />
-      </Card>
-
-      {devRolePickerEnabled ? (
-        <Card>
-          <Text style={styles.devTitle}>Development preview only</Text>
-          <Text style={styles.text}>
-            Not real sign-in and not security. Lets you preview the navigation for each role. Absent from
-            production builds; real roles will come from the database (Prompt 8).
-          </Text>
-          <Button label="Preview as Freelancer" variant="secondary" onPress={() => devSignInAs('freelancer')} />
-          <Button label="Preview as Company" variant="secondary" onPress={() => devSignInAs('company')} />
-          <Button label="Preview as Moderator" variant="secondary" onPress={() => devSignInAs('admin')} />
-        </Card>
-      ) : null}
-    </Screen>
+      <RoleCards label={`How will you use ${BRAND.name}?`} value={choice} onChange={setChoice} />
+      <Text style={styles.text}>Your account type cannot be changed later from the app.</Text>
+      <Button
+        label={choice === 'company' ? 'Continue as a company' : choice === 'freelancer' ? 'Continue as a freelancer' : 'Choose an account type'}
+        icon="forward"
+        iconPosition="end"
+        disabled={!choice}
+        onPress={() => choice && router.push({ pathname: '/signup', params: { type: choice } })}
+      />
+    </AuthFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  text: { fontSize: fontSize.body, color: colors.text },
-  devTitle: { fontSize: fontSize.caption, fontWeight: '700', color: colors.warning, textTransform: 'uppercase' },
+  text: { fontSize: t.caption.size, lineHeight: t.caption.line, color: colors.textMuted },
 });

@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '@/components';
+import { PortfolioList } from '@/features/freelancer-profile/screens/PortfolioList';
 
 export default function Portfolio() {
-  return <PlaceholderScreen title="Portfolio" planned="Work samples with the freelancer's own role and visibility settings (Prompt 11)." />;
+  return <PortfolioList />;
 }

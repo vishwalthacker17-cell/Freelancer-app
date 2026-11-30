@@ -1,10 +1,9 @@
-import { PlaceholderScreen } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
 
+import { ApplyScreen } from '@/features/applications/screens/ApplyScreen';
+
+// Apply flow. The database re-checks every rule when the application is submitted.
 export default function Apply() {
-  return (
-    <PlaceholderScreen
-      title="Apply"
-      planned="Review which CV/profile snapshot is sent, then confirm. Server-enforced: one application per job, job must be Open."
-    />
-  );
+  const { jobId } = useLocalSearchParams<{ jobId: string }>();
+  return <ApplyScreen key={String(jobId)} jobId={String(jobId)} />;
 }

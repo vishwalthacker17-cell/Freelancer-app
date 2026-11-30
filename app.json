@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Freelancer Marketplace",
+    "name": "Workola",
     "slug": "freelancer-app",
     "scheme": "freelancerapp",
     "version": "0.1.0",
@@ -9,14 +9,15 @@
     "userInterfaceStyle": "light",
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-secure-store"
     ],
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#EEEBFD",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -26,7 +27,13 @@
     "web": {
       "bundler": "metro",
       "output": "single",
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Workola",
+      "shortName": "Workola",
+      "description": "Workola: Find talent. Do great work. Grow together. A trust-first freelance marketplace for hiring and project delivery.",
+      "themeColor": "#6246E8",
+      "backgroundColor": "#F6F5FB",
+      "lang": "en"
     }
   }
 }

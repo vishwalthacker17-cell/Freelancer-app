@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { NavigationBar } from './NavigationBar';
 import { workroomNav } from './navConfig';
 import { useBreakpoint } from './useBreakpoint';
-import { colors } from '@/theme/tokens';
+import { colors, shell, spacing, type as t } from '@/theme/tokens';
 
 /**
  * Workroom sub-navigation: Overview / Tasks / Milestones / Files / Deliverables /
@@ -19,6 +19,7 @@ export function WorkroomShell({ projectId, children }: { projectId: string; chil
     return (
       <View style={styles.row}>
         <View style={styles.subSidebar}>
+          <Text style={styles.subHead}>Project</Text>
           <NavigationBar items={items} variant="sidebar" accessibilityLabel="Project navigation" />
         </View>
         <View style={styles.flex}>{children}</View>
@@ -39,6 +40,7 @@ export function WorkroomShell({ projectId, children }: { projectId: string; chil
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flex: 1, flexDirection: 'row' },
-  subSidebar: { width: 200, backgroundColor: colors.surface, borderRightWidth: 1, borderRightColor: colors.border },
+  subSidebar: { width: shell.subSidebar, backgroundColor: colors.surface, borderRightWidth: 1, borderRightColor: colors.border, paddingTop: spacing.lg },
+  subHead: { fontSize: t.overline.size, lineHeight: t.overline.line, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, paddingHorizontal: spacing.lg + spacing.md, paddingBottom: spacing.xs },
   topTabs: { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
 });

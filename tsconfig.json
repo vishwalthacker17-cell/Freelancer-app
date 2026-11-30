@@ -3,12 +3,15 @@
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
     "paths": {
       "@/*": [
         "./src/*"
       ]
     }
   },
+  "exclude": ["node_modules", "supabase/functions/verify-pan/index.ts", "supabase/functions/verify-gst/index.ts","supabase/tests/harness/node_modules"],
   "include": [
     "**/*.ts",
     "**/*.tsx"

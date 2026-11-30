@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '@/components';
+import { SavedJobsScreen } from '@/features/applications/screens/SavedJobsScreen';
 
 export default function SavedJobs() {
-  return <PlaceholderScreen title="Saved jobs" planned="Jobs the freelancer saved to revisit later." />;
+  return <SavedJobsScreen />;
 }

@@ -1,0 +1,13 @@
+PASS Signed-out pages show the Workola logo
+PASS Every theme x mode recolours the logo (top bar)  [14 distinct colourings of 14]
+PASS Logo recolours instantly when a theme is picked (no reload)  [#B8B2D9 -> #E5BACD]
+FAIL Logo adapts instantly to dark mode
+PASS Cancel restores the saved logo colours
+PASS Layout classic: lighthouse + wordmark  [2 wordmark(s)]
+PASS Layout compact: icon only  [0 wordmark(s)]
+PASS Layout workspace: lighthouse + wordmark  [2 wordmark(s)]
+PASS Compact sidebar expanded: wordmark revealed
+PASS Top navigation: horizontal lockup
+PASS Top navigation at 1024px: no overflow
+PASS Tablet rail: icon only
+PASS Phone header: compact icon

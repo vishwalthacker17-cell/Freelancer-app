@@ -1,10 +1,9 @@
-import { PlaceholderScreen } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
 
+import { OverviewScreen } from '@/features/workroom/screens/OverviewScreen';
+
+// Members only: the database returns not_found to anyone else.
 export default function WorkroomOverview() {
-  return (
-    <PlaceholderScreen
-      title="Overview"
-      planned="Agreed brief snapshot, next action, due dates and what awaits review. Created only from a real Hired application (P1)."
-    />
-  );
+  const { projectId } = useLocalSearchParams<{ projectId: string }>();
+  return <OverviewScreen key={String(projectId)} projectId={String(projectId)} />;
 }

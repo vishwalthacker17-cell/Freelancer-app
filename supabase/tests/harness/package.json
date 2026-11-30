@@ -1,0 +1,15 @@
+{
+  "name": "supabase-local-test-harness",
+  "private": true,
+  "type": "module",
+  "description": "Local-only PGlite harness to validate supabase/migrations and supabase/tests without Docker. Not part of the app.",
+  "scripts": {
+    "test": "node run.mjs",
+    "test:seed": "node run.mjs --seed",
+    "test:pan": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON pan-flow.mjs",
+    "test:gst": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON gst-flow.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0"
+  }
+}

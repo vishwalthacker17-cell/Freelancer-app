@@ -1,5 +1,6 @@
-import { PlaceholderScreen } from '@/components';
+import { ModerationQueue } from '@/features/reports/screens/ModerationQueue';
 
+// Moderator accounts only (the layout guard is UX; the database refuses everyone else).
 export default function ReportQueue() {
-  return <PlaceholderScreen title="Report queue" planned="Moderator review queue: Open, Reviewing, Actioned, Dismissed (P1)." />;
+  return <ModerationQueue />;
 }

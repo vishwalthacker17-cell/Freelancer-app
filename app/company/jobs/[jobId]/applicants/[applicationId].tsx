@@ -1,10 +1,9 @@
-import { PlaceholderScreen } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
 
-export default function ApplicantDetail() {
-  return (
-    <PlaceholderScreen
-      title="Applicant"
-      planned="Evidence first (skills, experience, portfolio), then CV and contact, visible only because the freelancer applied to this company's job. Shortlist / Reject / Hire with confirmation."
-    />
-  );
+import { ApplicantDetailView } from '@/features/applicants/screens/ApplicantDetailView';
+
+// One application. Reading it requires owning the job; ids in the URL grant nothing by themselves.
+export default function ApplicantDetailScreen() {
+  const { jobId, applicationId } = useLocalSearchParams<{ jobId: string; applicationId: string }>();
+  return <ApplicantDetailView key={String(applicationId)} jobId={String(jobId)} applicationId={String(applicationId)} />;
 }

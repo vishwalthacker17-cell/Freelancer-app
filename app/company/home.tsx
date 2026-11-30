@@ -1,10 +1,5 @@
-import { PlaceholderScreen } from '@/components';
+import { PostsList } from '@/features/job-posting/screens/PostsList';
 
 export default function CompanyHome() {
-  return (
-    <PlaceholderScreen
-      title="Your Posts"
-      planned="The company's jobs grouped by Draft / Open / Closed / Filled with real applicant counts. Opening a post shows its applications."
-    />
-  );
+  return <PostsList />;
 }

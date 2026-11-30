@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '@/components';
+import { NotificationCentre } from '@/features/notifications/screens/NotificationCentre';
 
 export default function CompanyNotifications() {
-  return <PlaceholderScreen title="Notifications" planned="In-app notification centre (Prompt 20)." />;
+  return <NotificationCentre role="company" />;
 }

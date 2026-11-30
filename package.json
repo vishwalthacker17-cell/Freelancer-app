@@ -10,23 +10,37 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "build:web": "expo export --platform web"
+    "build:web": "expo export --platform web",
+    "test:lib": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-lib.ts",
+    "test:pan": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-pan-core.ts",
+    "test:gst": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-gst-core.ts",
+    "mock": "node scripts/dev/mock-supabase.mjs",
+    "demo:seed": "node scripts/dev/demo-seed.mjs",
+    "check:supabase": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/check-supabase-connection.ts"
   },
   "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "@supabase/supabase-js": "^2.119.2",
     "eslint-config-expo": "~58.0.4",
     "expo": "~58.0.26",
     "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.8",
+    "expo-document-picker": "~58.0.5",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.32",
+    "expo-secure-store": "~58.0.3",
     "expo-status-bar": "~58.0.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
+    "react-native-svg": "15.16.0",
+    "react-native-url-polyfill": "^4.0.0",
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
+    "@types/node": "^26.6.6",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "typescript": "~6.0.3"
